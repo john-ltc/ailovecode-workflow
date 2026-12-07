@@ -11,7 +11,7 @@ Workflow task repository:
 
 Routing rules:
 
-- Keep `task.md`, `implementation-plan.md`, supporting materials, Developer Task Review reports, and task cleanup in the workflow task repository.
+- Keep `task.md`, `implementation-plan.md`, supporting materials, generated task artifacts, Developer Task Review reports, and task cleanup in the workflow task repository.
 - Make implementation code and test changes in the implementation repository.
 - Read and follow repository-specific instructions in both repositories before changing their files.
 - Treat implementation integration and workflow-task cleanup as separate repository operations with independent state and outcomes.

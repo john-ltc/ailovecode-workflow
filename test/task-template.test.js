@@ -36,9 +36,12 @@ test("creates tasks with only the prompt heading and an empty plan", (t) => {
   assert.equal(fs.readFileSync(path.join(task, "task.md"), "utf8"), "# Task Prompt\n\n");
   assert.equal(fs.readFileSync(path.join(task, "implementation-plan.md"), "utf8"), "");
   assert.ok(fs.statSync(path.join(task, "supporting-materials")).isDirectory());
+  assert.equal(fs.existsSync(path.join(task, "artifacts")), false);
 
   const model = JSON.parse(run(project, "show-task", folders[0], "--json"));
   assert.equal(model.artifacts.task_md.content, "# Task Prompt\n\n");
+  assert.deepEqual(model.artifacts.generated_artifacts, []);
+  assert.equal(fs.existsSync(path.join(task, "artifacts")), false);
 });
 
 test("init and update preserve and retrieve legacy and flexible task documents", (t) => {
@@ -77,5 +80,27 @@ test("init and update preserve and retrieve legacy and flexible task documents",
     assert.equal(model.status, "Active");
     assert.equal(model.artifacts.task_md.content, content);
     assert.deepEqual(model.artifacts.supporting_materials, []);
+    assert.deepEqual(model.artifacts.generated_artifacts, []);
+    assert.equal(fs.existsSync(path.join(task, "artifacts")), false);
   }
+});
+
+test("init and update preserve existing generated artifacts", (t) => {
+  const project = makeProject(t);
+  run(project, "init");
+  const name = "20261207T1300_generated-files";
+  const task = path.join(project, "workflow", "tasks", name);
+  const artifacts = path.join(task, "artifacts");
+  fs.mkdirSync(artifacts, { recursive: true });
+  const report = path.join(artifacts, "report.html");
+  const content = "<p>Existing analysis</p>\n";
+  fs.writeFileSync(report, content);
+
+  run(project, "init");
+  run(project, "update");
+
+  assert.equal(fs.readFileSync(report, "utf8"), content);
+  const model = JSON.parse(run(project, "show-task", name, "--json"));
+  assert.equal(model.artifacts.generated_artifacts.length, 1);
+  assert.equal(model.artifacts.generated_artifacts[0].content, content);
 });

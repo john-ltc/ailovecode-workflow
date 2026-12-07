@@ -114,14 +114,21 @@ test("retrieves active working-tree artifacts and deterministic JSON", (t) => {
   createTask(repo, task, "original task\n");
   writeFile(path.join(root, "implementation-plan.md"), "plan\n");
   writeFile(path.join(root, "reviews", "20260913T120000.md"), "review\n");
+  writeFile(path.join(root, "artifacts", "analysis.md"), "original analysis\n");
   writeFile(path.join(repo, ".gitignore"), [
     `workflow/tasks/${task}/supporting-materials/ignored.txt`,
+    `workflow/tasks/${task}/artifacts/ignored.txt`,
     "",
   ].join("\n"));
   git(repo, ["add", "."]);
   git(repo, ["commit", "-m", "record active task"]);
 
   writeFile(path.join(root, "task.md"), "working tree task\n");
+  writeFile(path.join(root, "artifacts", "analysis.md"), "working tree analysis\n");
+  writeFile(path.join(root, "artifacts", "report.html"), "<p>Report</p>\n");
+  writeFile(path.join(root, "artifacts", "ignored.txt"), "ignored analysis\n");
+  writeFile(path.join(root, "artifacts", "diagram.dat"), Buffer.from([0, 1, 2, 3]));
+  writeFile(path.join(root, "artifacts", "large.txt"), Buffer.alloc(256 * 1024 + 1, 65));
   writeFile(path.join(root, "supporting-materials", "note.txt"), "note\n");
   writeFile(path.join(root, "supporting-materials", "ignored.txt"), "secret\n");
   writeFile(
@@ -151,6 +158,23 @@ test("retrieves active working-tree artifacts and deterministic JSON", (t) => {
   assert.equal(model.artifacts.task_md.tracked, true);
   assert.equal(model.artifacts.task_md.git_recoverable, true);
   assert.equal(model.artifacts.reviews.length, 1);
+
+  const generated = model.artifacts.generated_artifacts;
+  assert.deepEqual(generated.map((file) => path.basename(file.path)), [
+    "analysis.md", "diagram.dat", "ignored.txt", "large.txt", "report.html",
+  ]);
+  assert.equal(generated[0].content, "working tree analysis\n");
+  assert.equal(generated[0].tracked, true);
+  assert.equal(generated[0].git_recoverable, true);
+  assert.equal(generated[1].binary, true);
+  assert.equal(generated[1].content, null);
+  assert.equal(generated[2].ignored, true);
+  assert.equal(generated[2].git_recoverable, false);
+  assert.equal(generated[3].binary, false);
+  assert.equal(generated[3].content, null);
+  assert.equal(generated[4].content, "<p>Report</p>\n");
+  assert.equal(generated[4].tracked, false);
+  assert.equal(generated[4].git_recoverable, false);
 
   const materials = Object.fromEntries(
     model.artifacts.supporting_materials.map((file) => [
@@ -188,6 +212,8 @@ test("retrieves an active task without Git and represents missing artifacts", (t
   assert.equal(model.artifacts.implementation_plan.available, false);
   assert.deepEqual(model.artifacts.reviews, []);
   assert.deepEqual(model.artifacts.supporting_materials, []);
+  assert.deepEqual(model.artifacts.generated_artifacts, []);
+  assert.equal(fs.existsSync(path.join(taskPath(directory, task), "artifacts")), false);
   assert.deepEqual(model.git, {
     recorded_commit: null,
     deletion_commit: null,
@@ -205,6 +231,7 @@ test("matches all list-tasks lifecycle states and remains read-only", (t) => {
 
   for (const task of [historical, pendingPush, pendingCommit, active]) {
     createTask(repo, task, `${task}\n`);
+    writeFile(path.join(taskPath(repo, task), "artifacts", "analysis.md"), `${task} analysis\n`);
   }
   git(repo, ["add", "."]);
   git(repo, ["commit", "-m", "record lifecycle tasks"]);
@@ -232,6 +259,10 @@ test("matches all list-tasks lifecycle states and remains read-only", (t) => {
     const { model } = showJson(repo, task);
     assert.equal(model.status, status);
     assert.equal(model.artifacts.task_md.content, `${task}\n`);
+    assert.equal(model.artifacts.generated_artifacts.length, 1);
+    assert.equal(model.artifacts.generated_artifacts[0].content, `${task} analysis\n`);
+    assert.equal(model.artifacts.generated_artifacts[0].git_recoverable, true);
+    if (status !== "Active") assert.equal(fs.existsSync(taskPath(repo, task)), false);
   }
 
   const listing = run(
@@ -316,6 +347,7 @@ test("renders concise human-readable task context", (t) => {
   const directory = makeDirectory(t);
   const task = "20260913T1240_human-output";
   createTask(directory, task, "human task\n");
+  writeFile(path.join(taskPath(directory, task), "artifacts", "report.html"), "<p>Analysis</p>\n");
 
   const result = show(directory, task);
 
@@ -325,6 +357,8 @@ test("renders concise human-readable task context", (t) => {
   assert.match(result.stdout, /task\.md\n-------\nhuman task/);
   assert.match(result.stdout, /implementation-plan\.md\n----------------------\nNot available\./);
   assert.match(result.stdout, /Git History\n-----------\nTask recorded: Unknown/);
+  assert.match(result.stdout, /Artifacts\n---------\n.*artifacts\/report\.html/);
+  assert.match(result.stdout, /<p>Analysis<\/p>/);
 });
 
 test("fails clearly for missing tasks and invalid invocations", (t) => {

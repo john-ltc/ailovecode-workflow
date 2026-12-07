@@ -7,7 +7,10 @@ This project uses a lightweight, file-based workflow for AI-assisted development
 - `task.md` — user-owned source of truth; AI does not modify it unless explicitly requested.
 - `implementation-plan.md` — planning, decisions, testing, and progress; AI updates it only after an explicit planning request.
 - `supporting-materials/` — task-local references.
+- `artifacts/` — optional AI-generated task files; created only when needed, unless the user specifies another location. Examples include documents, reports, analysis, discussion notes, tables, and diagrams.
 - `reviews/` — timestamped Developer Task Review reports created only when reviews are completed.
+
+`show-task` includes generated artifacts in text output and the JSON `artifacts.generated_artifacts` array; missing directories yield an empty array.
 
 ## Human and AI Workflow
 

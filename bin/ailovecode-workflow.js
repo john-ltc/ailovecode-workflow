@@ -1157,12 +1157,15 @@ function groupArtifacts(task, source, files) {
     missingArtifact(task, "implementation-plan.md", source);
   const reviews = [];
   const supportingMaterials = [];
+  const generatedArtifacts = [];
 
   for (const [relativePath, file] of byRelativePath) {
     if (relativePath.startsWith("reviews/")) {
       reviews.push(file);
     } else if (relativePath.startsWith("supporting-materials/")) {
       supportingMaterials.push(file);
+    } else if (relativePath.startsWith("artifacts/")) {
+      generatedArtifacts.push(file);
     }
   }
 
@@ -1171,6 +1174,9 @@ function groupArtifacts(task, source, files) {
     implementation_plan: planDocument,
     reviews: reviews.sort((first, second) => lexicalCompare(first.path, second.path)),
     supporting_materials: supportingMaterials.sort(
+      (first, second) => lexicalCompare(first.path, second.path)
+    ),
+    generated_artifacts: generatedArtifacts.sort(
       (first, second) => lexicalCompare(first.path, second.path)
     ),
   };
@@ -1277,6 +1283,7 @@ function showTaskText(model) {
     ["implementation-plan.md", artifactText(model.artifacts.implementation_plan)],
     ["Reviews", artifactListText(model.artifacts.reviews)],
     ["Supporting Materials", artifactListText(model.artifacts.supporting_materials)],
+    ["Artifacts", artifactListText(model.artifacts.generated_artifacts)],
     ["Git History", [
       `Task recorded: ${commitText(model.git.recorded_commit)}`,
       `Task removed: ${commitText(model.git.deletion_commit)}`,

@@ -44,7 +44,7 @@ npx ailovecode-workflow update
 
 - **Overwritten:** managed workflow files such as `workflow/guidelines.md` and `workflow/README.md`. Local edits to these files are replaced, so keep project-specific rules elsewhere.
 - **Refreshed:** the `<ailovecode-workflow>` block in `AGENTS.md` and `CLAUDE.md`. Content outside that block is kept.
-- **Preserved:** `workflow/tasks/`, including `task.md`, `implementation-plan.md`, `supporting-materials/`, and `reviews/`, plus any other project files.
+- **Preserved:** `workflow/tasks/`, including `task.md`, `implementation-plan.md`, `supporting-materials/`, `artifacts/`, and `reviews/`, plus any other project files.
 
 ### Optional: Separate Task and Code Repositories
 
@@ -285,10 +285,13 @@ workflow/tasks/
 └── YYYYMMDDTHHMM_add-user-profile/
     ├── task.md
     ├── implementation-plan.md
-    └── supporting-materials/
+    ├── supporting-materials/
+    └── artifacts/                 (optional; created only when needed)
 ```
 
 `task.md` is the user-owned source of truth and is not changed unless explicitly requested. `implementation-plan.md` is created or updated only after an explicit planning request. Developer Task Review reports are created lazily under the task's `reviews/` directory.
+
+AI-generated task files that are outside the application codebase and standard workflow files belong in `artifacts/`, unless the user specifies otherwise. Examples include Markdown documents, HTML reports, analysis, discussion notes, tables, and diagrams. The directory is optional and created only when needed; `create-task` does not create it, and existing tasks need no migration.
 
 ## Listing Tasks
 
@@ -342,7 +345,7 @@ Use `show-task <task> --json` as the first step when asking a coding agent to in
 <details>
 <summary>Technical details: task artifacts and JSON output</summary>
 
-JSON has stable top-level `task`, `status`, `artifacts`, and `git` fields. Task and plan content, task-local reviews, and supporting-material metadata are returned when available. UTF-8 text content up to 256 KiB is included; larger or binary files are represented by metadata with `content: null`. Untracked and ignored files are marked as not Git-recoverable, and Git metadata that cannot be established is `null`.
+JSON has stable top-level `task`, `status`, `artifacts`, and `git` fields. Task and plan content, task-local reviews, supporting materials, and generated artifacts are returned when available. Files under the task's `artifacts/` directory appear in `artifacts.generated_artifacts` and the text output's Artifacts section. Missing directories yield an empty array and are never created by inspection. UTF-8 text content up to 256 KiB is included; larger or binary files are represented by metadata with `content: null`. Untracked and ignored files are marked as not Git-recoverable, and Git metadata that cannot be established is `null`.
 
 The command is deterministic, read-only, provider-neutral, and offline. It uses the same Active, Deleted Pending Commit, Deleted Pending Push, and Historical classification as `list-tasks`, reads only local Git state, and never fetches.
 
@@ -421,7 +424,7 @@ npx ailovecode-workflow configure-dev "path/to/implementation-project"
 
 | Concern | Workflow task repository | Implementation repository |
 | --- | --- | --- |
-| Task, plan, supporting material | Owns | Reads as context |
+| Task, plan, supporting material, generated task artifacts | Owns | Reads as context |
 | Developer Task Review reports | Owns | Supplies code diff/validation |
 | Implementation code and tests | No changes | Owns |
 | Implementation PR/direct merge | Separate operation | Owns |
@@ -456,6 +459,7 @@ workflow/
         ├── task.md
         ├── implementation-plan.md
         ├── supporting-materials/
+        ├── artifacts/             (optional; created only when needed)
         └── reviews/
             └── YYYYMMDDTHHMMSS.md
 ```
