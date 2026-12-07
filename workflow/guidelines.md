@@ -225,11 +225,8 @@ Rules:
 ### Recommended Template
 
 ```md
-## Context
+# Task Prompt
 
-## Request
-
-## Reference
 ```
 
 ---

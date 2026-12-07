@@ -32,7 +32,7 @@ Outcome: a new task folder with a `task.md` template, an empty `implementation-p
 
 **Human**
 
-Write the context, request, and references in `task.md`.
+Write your task prompt in `task.md`.
 
 ### 3. Understand the Task
 

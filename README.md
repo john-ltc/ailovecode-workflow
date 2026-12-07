@@ -72,13 +72,13 @@ Create task "add-user-profile"
 
 Expected outcome:
 
-- A new task folder with a requirements template, an empty implementation plan, and a supporting-materials folder.
+- A new task folder with a task prompt template, an empty implementation plan, and a supporting-materials folder.
 
 ### 2. Write Requirements
 
 **Human**
 
-Write the context, request, and references in the generated `task.md`.
+Write your task prompt in the generated `task.md`.
 
 ### 3. Understand the Task
 

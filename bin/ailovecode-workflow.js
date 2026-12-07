@@ -15,13 +15,8 @@ const targetWorkflow = path.join(targetRoot, "workflow");
 
 const showTaskTextLimit = 256 * 1024;
 
-const taskTemplate = `## Context
+const taskTemplate = `# Task Prompt
 
-
-## Request
-
-
-## Reference
 `;
 
 function copyDir(src, dest) {
